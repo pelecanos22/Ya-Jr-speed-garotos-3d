@@ -1,10 +1,10 @@
-const CACHE_NAME = 'ya-jr-speed-v9';
+const CACHE_NAME = 'ya-jr-speed-v10';
 const ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './icon-192.jpg',
-  './icon-512.jpg'
+  './icon-192.png',
+  './icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
