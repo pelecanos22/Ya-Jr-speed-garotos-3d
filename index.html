@@ -42,6 +42,33 @@
 <div class="glass speed"><strong id="kmh">0</strong> KM/H<br><small id="nitroLabel">NITRO</small><progress id="nitro" max="100" value="100" aria-label="Nitro"></progress></div>
 <div class="touch"><div class="row"><button data-hold="left" aria-label="Virar à esquerda">◀</button><button data-hold="right" aria-label="Virar à direita">▶</button></div><div class="row"><button data-hold="brake">Frear</button><button data-hold="gas">Acelerar</button><button data-hold="boost">Nitro</button></div></div>
 </div>
+ <div id="pauseModal" style="display:none; position:fixed; inset:0; background:rgba(0,0,0,0.82); z-index:999; align-items:center; justify-content:center;">
+  <div id="pauseMenuBox" style="background:#111827; padding:20px; border-radius:12px; display:flex; flex-direction:column; gap:10px; min-width:260px;">
+    <h3>Jogo Pausado</h3>
+    <button id="btnResume">Continuar</button>
+    <div id="pauseActionsSlot"></div>
+    <button id="btnOpenConfig">Configuração</button>
+  </div>
+
+  <div id="configPanel" style="display:none; background:#111827; padding:20px; border-radius:12px; flex-direction:column; gap:12px; min-width:280px;">
+    <h3>Configuração</h3>
+    <div style="display:flex; gap:8px;">
+      <button class="cfg-tab" data-tab="tabSound">Som</button>
+      <button class="cfg-tab" data-tab="tabCamera">Câmera</button>
+      <button class="cfg-tab" data-tab="tabSteer">Direção</button>
+    </div>
+
+    <div id="tabSound" class="cfg-content"></div>
+    <div id="tabCamera" class="cfg-content" style="display:none;"></div>
+    <div id="tabSteer" class="cfg-content" style="display:none;">
+      <p>Modo de direção:</p>
+      <button id="modeArrows">Setinhas</button>
+      <button id="modeTilt">Virar o telefone</button>
+    </div>
+
+    <button id="btnBackPause">Voltar</button>
+  </div>
+</div>
 <script type="module">
 import * as THREE from "three";
 import {RoundedBoxGeometry} from "three/addons/geometries/RoundedBoxGeometry.js";
@@ -799,6 +826,99 @@ async function lockLandscape() {
 addEventListener('pointerdown', lockLandscape, { passive: true });
 addEventListener('click', lockLandscape, { passive: true });
 }
+ const pauseModal = document.getElementById('pauseModal');
+const pauseMenuBox = document.getElementById('pauseMenuBox');
+const configPanel = document.getElementById('configPanel');
+const pauseActionsSlot = document.getElementById('pauseActionsSlot');
+const tabSound = document.getElementById('tabSound');
+const tabCamera = document.getElementById('tabCamera');
+
+// Troque os seletores abaixo pelos IDs reais dos seus botões no HTML
+const btnGarage = document.querySelector('#btnGarage, [data-action="garage"]');
+const btnMenu   = document.querySelector('#btnMenu, [data-action="menu"]');
+const btnSound  = document.querySelector('#btnSound, [data-action="sound"]');
+const btnCamera = document.querySelector('#btnCamera, [data-action="camera"]');
+
+[btnGarage, btnMenu, btnSound, btnCamera].forEach((el) => {
+  if (el) pauseActionsSlot.appendChild(el);
+});
+
+function openPauseMenu() {
+  pauseModal.style.display = 'flex';
+  pauseMenuBox.style.display = 'flex';
+  configPanel.style.display = 'none';
+}
+
+function closePauseMenu() {
+  pauseModal.style.display = 'none';
+}
+
+document.getElementById('btnOpenConfig').addEventListener('click', () => {
+  pauseMenuBox.style.display = 'none';
+  configPanel.style.display = 'flex';
+  if (btnSound) tabSound.appendChild(btnSound);
+  if (btnCamera) tabCamera.appendChild(btnCamera);
+  openTab('tabSound');
+});
+
+document.getElementById('btnBackPause').addEventListener('click', () => {
+  if (btnSound) pauseActionsSlot.appendChild(btnSound);
+  if (btnCamera) pauseActionsSlot.appendChild(btnCamera);
+  configPanel.style.display = 'none';
+  pauseMenuBox.style.display = 'flex';
+});
+
+document.getElementById('btnResume').addEventListener('click', () => {
+  if (btnSound) pauseActionsSlot.appendChild(btnSound);
+  if (btnCamera) pauseActionsSlot.appendChild(btnCamera);
+  closePauseMenu();
+});
+
+function openTab(tabId) {
+  document.querySelectorAll('.cfg-content').forEach((sec) => {
+    sec.style.display = sec.id === tabId ? 'block' : 'none';
+  });
+}
+
+document.querySelectorAll('.cfg-tab').forEach((tabBtn) => {
+  tabBtn.addEventListener('click', () => openTab(tabBtn.dataset.tab));
+});
+ let steerMode = 'arrows'; // 'arrows' ou 'tilt'
+let tiltSteer = 0;        // valor entre -1 (esquerda) e 1 (direita)
+const touchControlsEl = document.querySelector('#touchControls, .controls, .steering-buttons');
+
+async function setSteeringMode(mode) {
+  steerMode = mode;
+  tiltSteer = 0;
+
+  if (touchControlsEl) {
+    touchControlsEl.style.display = mode === 'arrows' ? '' : 'none';
+  }
+
+  // Em alguns navegadores móveis, o giroscópio/acelerômetro pede permissão em gesto do usuário
+  if (
+    mode === 'tilt' &&
+    typeof DeviceOrientationEvent !== 'undefined' &&
+    typeof DeviceOrientationEvent.requestPermission === 'function'
+  ) {
+    try {
+      await DeviceOrientationEvent.requestPermission();
+    } catch {}
+  }
+}
+
+window.addEventListener('deviceorientation', (event) => {
+  if (steerMode !== 'tilt') return;
+  // Em tela horizontal, beta ou gamma varia conforme a pegada do celular
+  const rawAngle = Math.abs(window.orientation || 0) === 90 ? event.beta : event.gamma;
+  if (typeof rawAngle === 'number') {
+    const clamped = Math.max(-25, Math.min(25, rawAngle));
+    tiltSteer = clamped / 25;
+  }
+});
+
+document.getElementById('modeArrows').addEventListener('click', () => setSteeringMode('arrows'));
+document.getElementById('modeTilt').addEventListener('click', () => setSteeringMode('tilt'));
 </script>
 <script>
   if ('serviceWorker' in navigator) {
