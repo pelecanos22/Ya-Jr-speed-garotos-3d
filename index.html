@@ -789,7 +789,6 @@ function render(now){
  sky.position.copy(camera.position);weatherUpdate(now/1000);soundFrame();composer?composer.render():renderer.render(scene,camera);
 }
 previewTrack();setGear(1,false);show(false);renderer.setAnimationLoop(render);
- previewTrack();setGear(1,false);show(false);renderer.setAnimationLoop(render);
 async function lockLandscape() {
   try {
     if (screen.orientation && screen.orientation.lock) {
