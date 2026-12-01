@@ -1,4 +1,4 @@
-const CACHE_NAME = 'ya-jr-speed-v12';
+const CACHE_NAME = 'ya-jr-speed-v13';
 const ASSETS = [
   './',
   './index.html',
