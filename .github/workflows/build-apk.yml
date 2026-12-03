@@ -19,8 +19,9 @@ jobs:
           distribution: 'temurin'
           java-version: '21'
 
-      - name: Setup Android SDK
-        uses: android-actions/setup-android@v3
+      - name: Aceitar licencas do Android SDK
+        run: |
+          yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
       - name: Preparar arquivos web
         run: |
