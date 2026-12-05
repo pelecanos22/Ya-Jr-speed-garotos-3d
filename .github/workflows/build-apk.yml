@@ -23,10 +23,13 @@ jobs:
         run: |
           yes | sdkmanager --licenses > /dev/null 2>&1 || true
 
-      - name: Preparar arquivos web
+      - name: Preparar arquivos web e corrigir HUD
         run: |
           mkdir -p www
           cp index.html icon-192.png icon-512.png manifest.json sw.js www/ 2>/dev/null || true
+
+          # Injeta ajuste de viewport e CSS para fixar botoes nos cantos superiores sem abrir o index.html
+          sed -i 's/<head>/<head><meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"><style>html, body { width: 100vw !important; height: 100vh !important; overflow: hidden !important; margin: 0 !important; padding: 0 !important; } #hud-top, .top-controls, .hud-header, [id*="top"], [class*="top-"] { position: fixed !important; top: 12px !important; left: 16px !important; right: 16px !important; width: auto !important; max-width: none !important; transform: none !important; display: flex !important; justify-content: space-between !important; z-index: 9999 !important; }<\/style>/i' www/index.html
 
       - name: Instalar Capacitor e gerar projeto Android
         run: |
@@ -38,7 +41,6 @@ jobs:
 
       - name: Aplicar icone e travar na horizontal
         run: |
-          # Copia o icon-512.png para todos os mipmaps do Android
           for dir in android/app/src/main/res/mipmap-*; do
             if [ -d "$dir" ]; then
               cp icon-512.png "$dir/ic_launcher.png"
@@ -48,7 +50,6 @@ jobs:
           done
           rm -rf android/app/src/main/res/mipmap-anydpi-v26
 
-          # Forca orientacao horizontal (landscape) no AndroidManifest.xml
           sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/g' android/app/src/main/AndroidManifest.xml
 
       - name: Compilar APK
