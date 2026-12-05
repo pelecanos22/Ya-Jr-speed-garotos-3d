@@ -36,6 +36,21 @@ jobs:
           npx cap add android
           npx cap sync android
 
+      - name: Aplicar icone e travar na horizontal
+        run: |
+          # Copia o icon-512.png para todos os mipmaps do Android
+          for dir in android/app/src/main/res/mipmap-*; do
+            if [ -d "$dir" ]; then
+              cp icon-512.png "$dir/ic_launcher.png"
+              cp icon-512.png "$dir/ic_launcher_round.png"
+              cp icon-512.png "$dir/ic_launcher_foreground.png"
+            fi
+          done
+          rm -rf android/app/src/main/res/mipmap-anydpi-v26
+
+          # Forca orientacao horizontal (landscape) no AndroidManifest.xml
+          sed -i 's/android:name=".MainActivity"/android:name=".MainActivity" android:screenOrientation="sensorLandscape"/g' android/app/src/main/AndroidManifest.xml
+
       - name: Compilar APK
         run: |
           cd android
